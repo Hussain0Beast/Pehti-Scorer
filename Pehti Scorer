@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Pehti Scorer – Burden v21.7</title>
+    <style>
+        body { font-family: 'Segoe UI', sans-serif; background:#0a0a0a; color: #eee; padding:16px; margin:0; display:flex; justify-content:center; }
+        .container { max-width: 450px; width: 100%; }
+        h1 { text-align:center; color: #e74c3c; text-transform: uppercase; letter-spacing: 3px; margin-bottom: 20px; }
+        .card { background:#161616; padding:18px; border-radius:15px; margin-bottom:15px; border: 1px solid #222; box-shadow: 0 10px 30px rgba(0,0,0,0.5); }
+        .row { display:flex; gap:12px; }
+        .row > div { flex:1; }
+        label { display:block; margin-top:10px; font-weight:bold; color: #666; font-size: 11px; text-transform: uppercase; }
+        input, select, button { width:100%; padding:12px; margin-top:5px; border-radius:8px; border: 1px solid #333; background: #1f1f1f; color: #fff; font-size: 18px; box-sizing: border-box; text-align: center; }
+        button { background: #e74c3c; border: none; font-weight: bold; cursor: pointer; margin-top: 20px; text-transform: uppercase; padding: 15px; }
+        .team-name-input { color: #ff4d4d; font-weight: bold; border: none; border-bottom: 1px solid #333; background: transparent; font-size: 14px; letter-spacing: 1px; text-transform: uppercase; margin-bottom: 8px; border-radius: 0; }
+        .team-name-input:focus { border-bottom-color: #ff4d4d; outline: none; }
+        .instruction-text { text-align: center; font-size: 11px; color: #555; margin-bottom: 8px; font-style: italic; }
+        .credit-msg { text-align: center; font-size: 13px; color: #555; margin-top: 15px; letter-spacing: 1px; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h1>Pehti Scorer</h1>
+
+    <p class="instruction-text">Team names and scores are editable</p>
+    
+    <div class="card">
+        <div class="row">
+            <div>
+                <input type="text" class="team-name-input" id="nameA" value="TEAM A">
+                <label>Salams</label>
+                <input type="number" id="salamsA" value="0">
+                <label>Points</label>
+                <input type="number" id="pointsA" value="0">
+            </div>
+            <div>
+                <input type="text" class="team-name-input" id="nameB" value="TEAM B">
+                <label>Salams</label>
+                <input type="number" id="salamsB" value="0">
+                <label>Points</label>
+                <input type="number" id="pointsB" value="0">
+            </div>
+        </div>
+    </div>
+
+    <div class="card">
+        <label>Who Chose?</label>
+        <select id="chooser">
+            <option value="A">TEAM A</option>
+            <option value="B">TEAM B</option>
+        </select>
+        
+        <div class="row">
+            <div>
+                <label>Contract</label>
+                <select id="contract" onchange="toggleResults()">
+                    <option value="10">10</option>
+                    <option value="11">11</option>
+                    <option value="12">12</option>
+                    <option value="game">Game</option>
+                </select>
+            </div>
+            <div>
+                <label>Result</label>
+                <select id="result">
+                    <option value="dast">Dast</option>
+                    <option value="tand">Tand</option>
+                    <option value="salam">Salam</option>
+                    <option value="upti">Upti</option>
+                </select>
+            </div>
+        </div>
+        
+        <button onclick="applyRound()">Apply Result</button>
+        <p class="credit-msg">made by Hussain Jamali</p>
+    </div>
+</div>
+
+<script>
+    const nameA_in = document.getElementById('nameA');
+    const nameB_in = document.getElementById('nameB');
+    const chooser_sel = document.getElementById('chooser');
+    const contract_sel = document.getElementById('contract');
+    const result_sel = document.getElementById('result');
+
+    function updateChooserNames() {
+        chooser_sel.options[0].text = nameA_in.value.toUpperCase();
+        chooser_sel.options[1].text = nameB_in.value.toUpperCase();
+    }
+
+    // Logic to hide/show results based on contract
+    function toggleResults() {
+        const isGame = contract_sel.value === 'game';
+        const options = result_sel.options;
+        
+        if (isGame) {
+            options[2].style.display = 'none'; // Hide Salam
+            options[3].style.display = 'none'; // Hide Upti
+            if (result_sel.value === 'salam' || result_sel.value === 'upti') {
+                result_sel.value = 'dast';
+            }
+        } else {
+            options[2].style.display = 'block';
+            options[3].style.display = 'block';
+        }
+    }
+
+    nameA_in.addEventListener('input', updateChooserNames);
+    nameB_in.addEventListener('input', updateChooserNames);
+
+    function applyRound() {
+        const pA_el = document.getElementById('pointsA'), pB_el = document.getElementById('pointsB');
+        const sA_el = document.getElementById('salamsA'), sB_el = document.getElementById('salamsB');
+
+        let sA = Number(sA_el.value), pA = Number(pA_el.value);
+        let sB = Number(sB_el.value), pB = Number(pB_el.value);
+
+        const chooser = chooser_sel.value;
+        const contract = contract_sel.value;
+        const result = result_sel.value;
+
+        let winValS = 0, winValP = 0;
+        let isBad = (result === 'upti' || result === 'tand');
+
+        if (result === 'upti' || contract === 'game') {
+            winValS = 1; winValP = 52;
+        } else if (result === 'salam') {
+            winValP = 52;
+        } else {
+            winValP = (result === 'tand') ? Number(contract) * 2 : Number(contract);
+        }
+
+        const winner = isBad ? (chooser === 'A' ? 'B' : 'A') : chooser;
+
+        if (winner === 'A') {
+            if (pA > 0) {
+                let diff = pA - winValP;
+                if (diff >= 0) { pA = diff; } 
+                else { pA = 0; pB = Math.abs(diff); }
+            } else { pB += winValP; }
+        } else {
+            if (pB > 0) {
+                let diff = pB - winValP;
+                if (diff >= 0) { pB = diff; } 
+                else { pB = 0; pA = Math.abs(diff); }
+            } else { pA += winValP; }
+        }
+
+        if (winner === 'A') {
+            if (sA >= winValS) { sA -= winValS; } 
+            else { 
+                let remS = winValS - sA;
+                sA = 0; sB += remS; 
+            }
+        } else {
+            if (sB >= winValS) { sB -= winValS; } 
+            else { 
+                let remS = winValS - sB;
+                sB = 0; sA += remS; 
+            }
+        }
+
+        function handleOverflow(myP, myS, oppS) {
+            while (myP > 52) {
+                myP -= 52;
+                if (oppS > 0) { oppS--; } 
+                else { myS++; }
+            }
+            return [myP, myS, oppS];
+        }
+
+        if (pA > 52) {
+            let res = handleOverflow(pA, sA, sB);
+            pA = res[0]; sA = res[1]; sB = res[2];
+        }
+        if (pB > 52) {
+            let res = handleOverflow(pB, sB, sA);
+            pB = res[0]; sB = res[1]; sA = res[2];
+        }
+
+        pA_el.value = pA; sA_el.value = sA;
+        pB_el.value = pB; sB_el.value = sB;
+    }
+</script>
+</body>
+</html>
